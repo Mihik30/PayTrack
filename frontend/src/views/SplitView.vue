@@ -9,12 +9,20 @@ import ProgressBar from 'primevue/progressbar'
 import Tag from 'primevue/tag'
 import PageHeader from '../components/ui/PageHeader.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
-import { useSplits } from '../composables/useSplits'
+import { useSplits, type Split } from '../composables/useSplits'
 import { useReferenceStore } from '../stores/reference'
 import { money, initials } from '../utils/format'
 
 const reference = useReferenceStore()
 const { created, owed, loading, error, load, create, pay } = useSplits()
+
+const shareTotal = (s: Split) =>
+    s.shares.reduce((sum, sh) => sum + sh.amount, 0)
+
+const collectedPercent = (s: Split) => {
+    const total = shareTotal(s)
+    return total ? Math.round((s.collected / total) * 100) : 0
+}
 
 onMounted(() => {
     reference.load()
@@ -136,10 +144,11 @@ const severity = (status: string) => (status === 'PAID' ? 'success' : 'warn')
                         <span class="text-sm tabular-nums">{{ money(s.totalAmount) }}</span>
                     </div>
                     <p class="mb-2 text-xs text-gray-500">{{ s.category }}</p>
-                    <ProgressBar :value="Math.round((s.collected / (s.shares.length + 1)) * 100)" :showValue="false"
+                    <ProgressBar :value="collectedPercent(s)" :showValue="false"
                         style="height: 6px" />
-                    <p class="mt-1 text-xs text-gray-500">Collected {{ money(s.collected) }} of {{
-                        money(s.shares.reduce((sum, sh) => sum + sh.amount, 0)) }}</p>
+                    <p class="mt-1 text-xs text-gray-500">
+                        Collected {{ money(s.collected) }} of {{ money(shareTotal(s)) }}
+                    </p>
                     <ul class="mt-2 flex flex-col gap-1">
                         <li v-for="sh in s.shares" :key="sh.id" class="flex items-center justify-between text-sm">
                             <span>{{ sh.userName }}</span>
